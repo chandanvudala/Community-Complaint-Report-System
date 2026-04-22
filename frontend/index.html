@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <link rel="stylesheet" href="styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CivicConnect</title>
+    
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+    
+</head>
+<body>
+    
+    <div class="modal" id="forgotModal">
+        <div class="modal-content">
+            <h3 style="color: #0f172a; font-size: 20px; margin-bottom: 5px;">Reset Password</h3>
+            <p style="font-size: 13px; color: #777; margin: 10px 0 20px;">Enter your registered email to receive a reset link.</p>
+            <input type="email" placeholder="Email Address" style="margin-bottom: 15px;">
+            <button class="btn-grad" style="border-radius: 25px; margin-bottom: 15px;" onclick="closeModal()">Send Link</button>
+            <p class="forgot-link" onclick="closeModal()" style="margin-top: 15px; cursor: pointer;">Back to Login</p>
+        </div>
+    </div>
+
+    <div class="modal" id="signupModal">
+        <div class="modal-content" style="max-width: 420px;">
+            <h3 style="color: #0f172a; font-size: 20px; margin-bottom: 5px;">Create Account</h3>
+            <p style="font-size: 13px; color: #777; margin: 10px 0 20px;">Register once, then sign in with your details.</p>
+            <form onsubmit="handleRegister(event)">
+                <select id="signupRole" onchange="toggleEmployeeField()" style="width: 100%; padding: 12px 15px; margin: 8px 0; border: none; border-radius: 8px; background: #f1f3f5; font-family: inherit;">
+                    <option value="citizen">Citizen</option>
+                    <option value="authority">Authority</option>
+                </select>
+                <input id="signupUsername" type="text" placeholder="Username" oninput="cleanUsernameInput(this)" required />
+                <input id="signupFullName" type="text" placeholder="Full Name" required />
+                <input id="signupEmail" type="email" placeholder="Email" required />
+                <input id="signupEmployeeId" type="text" placeholder="Official Badge ID" oninput="cleanUsernameInput(this)" style="display: none;" />
+                <input id="signupPassword" type="password" placeholder="Password" required />
+                <input id="signupConfirmPassword" type="password" placeholder="Confirm Password" required />
+                <label class="show-password">
+                    <input type="checkbox" onclick="togglePasswordVisibility('signupPassword', 'signupConfirmPassword')">
+                    Show password
+                </label>
+                <p class="form-hint">Username must be lowercase with no spaces. Password needs 8 characters, 1 uppercase letter, 1 number, and 1 special character.</p>
+                <button class="btn-grad" style="border-radius: 25px; margin-top: 10px;">Create Account</button>
+            </form>
+            <p class="forgot-link" onclick="closeSignupModal()" style="margin-top: 15px; cursor: pointer;">Back to Login</p>
+        </div>
+    </div>
+
+    <!-- Report Detail Modal -->
+    <div class="modal" id="reportDetailModal">
+        <div class="modal-content" style="max-width: 600px; max-height: 90vh; overflow-y: auto;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+                <h3 style="color: #0f172a; font-size: 20px; margin: 0;"><i class="fas fa-file-alt"></i> Report Details</h3>
+                <button style="background: none; border: none; font-size: 24px; color: #94a3b8; cursor: pointer; padding: 0;" onclick="closeReportDetailModal()"><i class="fas fa-times"></i></button>
+            </div>
+            <div id="reportDetailContent"></div>
+        </div>
+    </div>
+
+    <div id="login-wrapper">
+        <div class="container" id="container">
+            <div class="form-container authority-container">
+                <form onsubmit="handleLogin(event, 'admin')">
+                    <h1>Authority Portal</h1>
+                    <div class="social-container"><a href="#" onclick="loginWithGoogle(event)" title="Login with Google"><i class="fab fa-google"></i></a></div>
+                    <input type="text" placeholder="Official Badge ID" required />
+                    <input data-password-input="true" type="password" placeholder="Passkey" required />
+                    <label class="show-password">
+                        <input type="checkbox" onclick="toggleFormPasswordVisibility(this)">
+                        Show password
+                    </label>
+                    <button class="btn-grad" style="border-radius: 25px; width: auto;">Access System</button>
+                    <span class="forgot-link" onclick="openSignupModal()">Create authority account</span>
+                    <span class="mobile-switch" onclick="toggleSlide()">Citizen Login</span>
+                </form>
+            </div>
+
+            <div class="form-container citizen-container">
+                <form onsubmit="handleLogin(event, 'user')">
+                    <h1>Citizen Login</h1>
+                    <div class="social-container">
+                        <a href="#" onclick="loginWithGoogle(event)" title="Login with Google"><i class="fab fa-google"></i></a>
+                        <a href="#" onclick="loginWithFacebook(event)" title="Login with Facebook"><i class="fab fa-facebook-f"></i></a>
+                        <a href="#" onclick="loginWithTwitter(event)" title="Login with Twitter"><i class="fab fa-twitter"></i></a>
+                    </div>
+                    <input type="text" placeholder="Email or Username" required />
+                    <input data-password-input="true" type="password" placeholder="Password" required />
+                    <label class="show-password">
+                        <input type="checkbox" onclick="toggleFormPasswordVisibility(this)">
+                        Show password
+                    </label>
+                    <span class="forgot-link" onclick="openModal()">Forgot your password?</span>
+                    <button class="btn-grad" style="border-radius: 25px; width: auto;">Sign In</button>
+                    <span class="forgot-link" onclick="openSignupModal()">Create citizen account</span>
+                    <span class="mobile-switch" onclick="toggleSlide()">Official Login</span>
+                </form>
+            </div>
+
+            <div class="overlay-container">
+                <div class="overlay">
+                    <div class="overlay-panel overlay-left">
+                        <h1>Welcome Back!</h1>
+                        <p>Access the citizen tools to improve your community.</p>
+                        <button class="btn-grad btn-ghost" id="signInBtn">Citizen Login</button>
+                    </div>
+                    <div class="overlay-panel overlay-right">
+                        <h1>Official Portal</h1>
+                        <p>Authorities and Officers, please log in here to manage local issues.</p>
+                        <button class="btn-grad btn-ghost" id="signUpBtn">Authority Login</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="dashboard-wrapper" class="hidden">
+        <nav class="sidebar">
+            <h2 style="color:var(--primary); margin-bottom: 30px; font-size: 20px; background: linear-gradient(135deg, #6a7bc8 0%, #984fe1 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;"><i class="fas fa-city"></i> CivicConnect</h2>
+            <div style="font-weight:600; color:var(--primary); padding: 12px 15px; border-radius: 10px; cursor: pointer; transition: all 0.3s ease; background: rgba(99, 102, 241, 0.05);"><i class="fas fa-home" style="margin-right: 8px;"></i> Home</div>
+            
+            <div id="notificationBtnContainer" style="margin-top: auto; position: relative;">
+                <div onclick="toggleNotificationPanel()" style="color:var(--primary); font-weight: 500; cursor:pointer; padding: 12px 15px; border-radius: 10px; transition: all 0.3s ease; background: rgba(99, 102, 241, 0.05); display: flex; align-items: center; gap: 10px; position: relative;"><i class="fas fa-bell" style="margin-right: 8px;"></i> Notifications <span id="notificationBadge" style="background: #ef4444; color: white; border-radius: 50%; width: 22px; height: 22px; display: flex; align-items: center; justify-content: center; font-size: 12px; font-weight: 700; display: none; position: absolute; right: 10px;"></span></div>
+            </div>
+            
+            <div style="color:#ef4444; font-weight: 500; cursor:pointer; padding: 12px 15px; border-radius: 10px; transition: all 0.3s ease; background: rgba(239, 68, 68, 0.05); margin-top: 10px;" onclick="location.reload()"><i class="fas fa-sign-out-alt" style="margin-right: 8px;"></i> Logout</div>
+        </nav>
+        
+        <!-- Notification Panel -->
+        <div id="notificationPanel" style="position: fixed; top: 50px; right: 20px; width: 350px; max-height: 500px; background: white; border-radius: 12px; box-shadow: 0 10px 40px rgba(0, 0, 0, 0.15); overflow-y: auto; display: none; z-index: 1000; border: 1px solid #e2e8f0; animation: slideInDown 0.3s ease-out;">
+        </div>
+
+        <main class="main-content">
+            <h2 id="welcome-text" style="margin-bottom: 25px; font-size: 24px; color: #1e293b;">Citizen Portal</h2>
+            
+            <div id="user-view">
+                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(400px, 1fr)); gap: 25px;">
+                    
+                    <div class="card">
+                        <h4 style="margin-bottom: 20px; font-size: 16px; color: #0f172a; font-weight: 600;"><i class="fas fa-clipboard"></i> File a Complaint</h4>
+                        
+                        <input type="text" id="cat" placeholder="e.g. Garbage, Street Light" style="margin-bottom: 15px; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);">
+                        
+                        <textarea id="desc" placeholder="Provide details..." style="width:100%; height:120px; padding:15px; border-radius:10px; border: 2px solid #e2e8f0; background: linear-gradient(135deg, #f5f7fa 0%, #f1f3f5 100%); resize: none; font-family: inherit; font-size: 14px; outline: none; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);"></textarea>
+                        
+                        <div class="upload-box" onclick="document.getElementById('fileInp').click()">
+                            <i class="fas fa-cloud-upload-alt" style="font-size: 28px; color: var(--primary);"></i>
+                            <p style="font-size: 13px; color: #64748b; margin-top: 10px; font-weight: 500;">ADD PHOTO/VIDEO</p>
+                            <div id="previewArea"></div>
+                        </div>
+                        <input type="file" id="fileInp" hidden onchange="handlePreview(this)">
+                        
+                        <button class="btn-grad" onclick="submitReport()">SUBMIT REPORT</button>
+                    </div>
+
+                    <div class="card">
+                        <div style="display: flex; gap: 10px; margin-bottom: 15px;">
+                            <input type="text" id="citySearch" placeholder="Search City..." style="margin: 0; flex: 1; background: linear-gradient(135deg, #f5f7fa 0%, #f1f3f5 100%); border: 2px solid #e2e8f0; border-radius: 10px; padding: 14px; transition: all 0.3s ease; box-shadow: 0 2px 8px rgba(99, 102, 241, 0.08);">
+                            <button style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); color: white; border: none; border-radius: 10px; width: 45px; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.3s ease; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.3); font-weight: 600;" onclick="searchLocation()">
+                                <i class="fas fa-search"></i>
+                            </button>
+                        </div>
+                        
+                        <div id="map"></div>
+                        
+                        <div style="display: flex; gap: 10px;">
+                            <button class="btn-outline" onclick="fetchCurrentLocation()">
+                                <i class="fas fa-crosshairs"></i> Current Location
+                            </button>
+                            <button id="satelliteToggleBtn" class="btn-outline" onclick="toggleSatellite()">
+                                <i class="fas fa-layer-group"></i> Satellite View
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="card" style="margin-top: 25px;">
+                    <h4 style="font-size: 16px; color: #0f172a; font-weight: 600; margin-bottom: 5px;"><i class="fas fa-list-check"></i> Track Your Reports</h4>
+                    <p style="font-size: 12px; color: #94a3b8; margin-bottom: 15px;">Manage and monitor your submitted complaints</p>
+                    <div id="reportsList" style="margin-top: 15px;">
+                        <p style="color: #64748b; font-size: 14px; font-style: italic;"><i class="fas fa-info-circle"></i> No reports filed yet.</p>
+                    </div>
+                </div>
+            </div>
+
+            <div id="admin-view" class="hidden">
+                <div class="card">
+                    <h4 style="font-size: 18px; color: #0f172a; font-weight: 600; margin-bottom: 15px;"><i class="fas fa-shield-alt"></i> Authority Dashboard - Citizen Reports</h4>
+                    
+                    <div style="display: flex; gap: 15px; margin-bottom: 20px; flex-wrap: wrap;">
+                        <button class="btn-outline status-filter" data-status="all" onclick="filterReportsByStatus('all')" style="background: linear-gradient(135deg, #020024 0%, #667eea 100%); color: white; border-color: transparent;">
+                            <i class="fas fa-list"></i> All Reports
+                        </button>
+                        <button class="btn-outline status-filter" data-status="pending" onclick="filterReportsByStatus('pending')">
+                            <i class="fas fa-clock"></i> Pending
+                        </button>
+                        <button class="btn-outline status-filter" data-status="in-progress" onclick="filterReportsByStatus('in-progress')">
+                            <i class="fas fa-spinner"></i> In Progress
+                        </button>
+                        <button class="btn-outline status-filter" data-status="resolved" onclick="filterReportsByStatus('resolved')">
+                            <i class="fas fa-check-circle"></i> Resolved
+                        </button>
+                    </div>
+                    
+                    <div id="allReportsList" style="max-height: 600px; overflow-y: auto;">
+                        <div style="padding: 40px 20px; text-align: center;">
+                            <i class="fas fa-inbox" style="font-size: 48px; color: #cbd5e1; margin-bottom: 15px; display: block;"></i>
+                            <p style="color: #64748b; font-size: 14px;">No citizen reports yet. Reports will appear here as they are submitted.</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="script.js"></script>
+</body>
+</html>
